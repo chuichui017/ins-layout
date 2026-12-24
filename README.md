@@ -9,7 +9,11 @@
   <a href="examples/outfit-4.png"><img src="examples/outfit-4.png" width="24%" alt="001 听见花开，耳机线与花束"></a>
 </p>
 
-**[下载后打开图册](index.html)　·　[查 300 款编号](references/catalog.md)　·　[查看 Skill 用法](SKILL.md)**
+**[下载离线图册 · 12 MB](https://github.com/chuichui017/ins-layout/releases/download/v1.0.0/ins-layout-gallery.zip)　·　[下载 Codex Skill · 13.5 MB](https://github.com/chuichui017/ins-layout/releases/download/v1.0.0/ins-layout.zip)**
+
+第一次使用，下载离线图册就够了。解压后用浏览器打开 `index.html`，照片只在本机处理。
+
+[查 300 款编号](references/catalog.md)　·　[看 15 张成品](examples/)　·　[查看 Skill 用法](SKILL.md)
 
 169 款单张满版，131 款创意版式。照片默认保留原比例和尺寸，文字、线条都在画面内。只在你选用对应款式时添加拼贴、相框或副图。
 
