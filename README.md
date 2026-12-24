@@ -9,13 +9,19 @@
   <a href="examples/outfit-4.png"><img src="examples/outfit-4.png" width="24%" alt="001 听见花开，耳机线与花束"></a>
 </p>
 
-**[下载离线图册 · 12 MB](https://github.com/chuichui017/ins-layout/releases/download/v1.0.0/ins-layout-gallery.zip)　·　[下载 Codex Skill · 13.5 MB](https://github.com/chuichui017/ins-layout/releases/download/v1.0.0/ins-layout.zip)**
+**[下载离线图册](https://github.com/chuichui017/ins-layout/releases/latest/download/ins-layout-gallery.zip)　·　[下载 Codex Skill](https://github.com/chuichui017/ins-layout/releases/latest/download/ins-layout.zip)　·　[查看版本记录](https://github.com/chuichui017/ins-layout/releases)**
 
-第一次使用，下载离线图册就够了。解压后用浏览器打开 `index.html`，照片只在本机处理。
+想直接排照片，下载离线图册，解压后用浏览器打开 `index.html`。想在 Codex 对话里使用，下载 Skill 包，里面包含脚本、作品案例和透明素材。[下载完整项目及测试](https://github.com/chuichui017/ins-layout/archive/refs/heads/main.zip)
 
 [查 300 款编号](references/catalog.md)　·　[看 15 张成品](examples/)　·　[查看 Skill 用法](SKILL.md)
 
 169 款单张满版，131 款创意版式。照片默认保留原比例和尺寸，文字、线条都在画面内。只在你选用对应款式时添加拼贴、相框或副图。
+
+## 一图一款
+
+直接导入 2–4 张照片，图册会从 8 类、64 款单图版式里为每张挑一种风格，保留原顺序。四张穿搭人像分到四种不同的主元素，其中有一张耳机或随身听，最多一张大字。其余从消息来信、手绘轨迹、轻贴纸、手写批注、印章纸签和像素取景器里抽取。点「换一组」可以重新抽，点任一张可以定位脸部、改字、单独导出。
+
+离线图册默认穿搭人像，整组静物或看不清耳朵时，请手动切换到「静物」或「通用」。用 Codex 时可混合上传不同题材。明确说「合成一张」或点名要同款时，按你的指定排版。
 
 ## 先用一张照片试试
 
@@ -41,7 +47,7 @@
 
 ### 从作品反查版式
 
-「作品案例」里有 15 张成品。点作品可试排相近版式，个别案例用到了手工遮挡、定制装饰或生成式效果，导入新照片后需要重新定位。
+「作品案例」里有 15 张成品。红鞋日记、毛毛外套、橘子与花店共八张，点「试排」会自动带入原作中的透明贴纸。导入新照片后定位手指、包带或耳朵，按需描出发顶和袖口。取消「作品元素」可切回普通模板。两种模式分别保留本次调整。[查看八款素材和定位方法](references/style-examples.md)
 
 | 系列 | 成品与试排编号 |
 | --- | --- |
@@ -55,6 +61,12 @@
 
 ## 在 Codex 里使用
 
+可以直接描述想要的风格，也可以附上参考图。只发照片时，由技能按画面独立挑选，默认保留原图满版。只有选中「作品元素」或要求某张内置作品同款，才会加载对应的成套贴纸。想自定义透明字标、配件或手写批注，见[自定义排版](references/interaction.md)。
+
+- `$ins-layout 这张做冷调千禧街拍，银色字标，别加爱心。`
+- `$ins-layout 按我附的第二张学习字体和留白，只排第一张。`
+- `$ins-layout 每张按画面自由设计，保持满版。`
+
 把含 `SKILL.md` 的项目文件夹改名为 `ins-layout`，安装到自己的技能目录，例如 `~/.codex/skills/ins-layout/`。如有旧版请先备份。打开新会话，附上自己的原图，试试下面两句。
 
 > 用 $ins-layout 给这组照片逐张排版。保留原比例，标题跟手、帽子或包带穿插，从成图里推荐一张当封面。
@@ -67,9 +79,16 @@
 
 使用 Node.js 18 或更高版本。在项目目录运行以下命令，无需安装其他依赖。
 
+不填编号时自动分配。第二条命令给同一组照片换款。题材可统一指定，也可逐张填写，按照片原顺序用逗号分隔。
+
+```sh
+node scripts/layout.cjs render --kind portrait,portrait,still,general --out first a.jpg b.jpg c.jpg d.jpg
+node scripts/layout.cjs render --kind portrait,portrait,still,general --previous first --out second a.jpg b.jpg c.jpg d.jpg
+```
+
 ```sh
 node scripts/layout.cjs list --id 22,42,144,300 --json
-node scripts/layout.cjs render --demo --id 22 --interaction --title Sunday --sub stroll --out demo
+node scripts/layout.cjs render --demo --id 22 --edition --title Sunday --sub stroll --out demo
 node scripts/proof.cjs demo
 ```
 
@@ -77,7 +96,7 @@ node scripts/proof.cjs demo
 
 ```sh
 node scripts/layout.cjs render --id 22,42 --interaction --out single hat.jpg coffee.jpg
-node scripts/layout.cjs render --id 300 --touch 0.40,0.52 --touch2 0.53,0.53 --out fruit oranges.jpg
+node scripts/layout.cjs render --id 300 --edition --touch 0.40,0.52 --touch2 0.53,0.53 --out fruit oranges.jpg
 node scripts/layout.cjs render --id 111 --creative --out grid selfie.jpg accessory.jpg bag.jpg look.jpg
 ```
 
