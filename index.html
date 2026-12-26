@@ -117,6 +117,12 @@ article{display:grid;grid-template-columns:minmax(0,1fr) 366px}.stage{display:fl
  #mixGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 9px}
  #mixGrid .card{max-width:none}
 }
+#vlog{width:min(600px,94vw);padding:22px}
+#vlog .row{flex-wrap:wrap;gap:12px;margin:12px 0}
+#vlogPreview>svg{display:block;width:auto;height:min(49vh,110vw);max-width:100%;margin:auto}
+#vlog p,#vlog label{font-size:13px}
+#vlogTitle,#intent{padding:9px;border:1px solid var(--edge);border-radius:7px;background:transparent;font:inherit;min-width:0}
+#intent{width:100%;font-size:13px;margin:8px 0;resize:vertical}
 </style>
 <main>
 <header><div class="brand">Photo <i>Club</i></div><span class="tiny">INS LAYOUT &nbsp; / &nbsp; VOL. 04 &nbsp; &nbsp; PHOTO JOURNAL</span><button class="quiet" id="help">使用说明 ↗</button></header>
@@ -127,7 +133,7 @@ article{display:grid;grid-template-columns:minmax(0,1fr) 366px}.stage{display:fl
 <section id="mix" aria-labelledby="mixTitle" hidden>
 <div class="row"><h2 id="mixTitle">一图一款</h2>
 <label>整组题材<select id="mixKind"><option value="portrait">穿搭人像</option><option value="still">静物</option><option value="general">通用</option></select></label>
-<button class="pri" id="mixAgain">换一组</button></div>
+<button class="pri" id="mixAgain">换一组</button><button id="openVlog" class="sec" hidden>拼成 Vlog 封面 ↗</button></div>
 <p>按导入顺序随机搭配，点图可编辑、导出。图册不会识别照片内容，可手动切换题材。耳机偏位时点图定位脸部。</p>
 <div id="mixGrid" aria-live="polite"></div>
 </section>
@@ -141,7 +147,7 @@ article{display:grid;grid-template-columns:minmax(0,1fr) 366px}.stage{display:fl
 <div class="left filters"><input type="search" id="query" placeholder="搜编号、标题或关键词" aria-label="搜索编号或关键词"><span class="tiny" id="total"></span></div></div>
 <p id="modeHint"></p>
 <div id="grid"></div><div id="empty" hidden>没有匹配的版式。 <button class="swap" id="clear">清除筛选</button></div>
-<div id="pages"></div><footer><span>PHOTO CLUB　 /　 INS-LAYOUT　 04</span><span>将编号和原图发给 Codex，也能排版。</span></footer>
+<div id="pages"></div><footer><span>PHOTO CLUB　 /　 INS-LAYOUT　 04</span><span>将指令和照片发给 AI Agent，也能排版。</span></footer>
 </main>
 <dialog id="study"><div id="studyBody"><img id="studyPhoto" alt=""><section><div class="meta"><span id="studyCode" class="code"></span><button id="return" class="quiet">关闭</button></div><h2 id="studyName"></h2><p id="studyTip"></p><a id="studyLink" target="_blank" rel="noreferrer noopener" hidden>查看收藏来源 ↗</a><div id="matches"></div><div class="row"><button id="studyPrev" class="quiet">← 上一张</button><button id="studyNext" class="quiet">下一张 →</button></div></section></div></dialog>
 <dialog id="editor"><article><section class="stage"><div id="proof" title="单击主图中的脸部中心，调整装饰位置"></div>
@@ -172,18 +178,28 @@ article{display:grid;grid-template-columns:minmax(0,1fr) 366px}.stage{display:fl
 <label class="field">画幅<select id="ratio"><option value="original">原比例 · 原尺寸</option><option value="3:4">3:4　1200 × 1600</option><option value="4:5">4:5　1200 × 1500</option><option value="9:16">9:16　1080 × 1920</option></select></label>
 <div class="field">点缀色<div id="palette" class="row"><input type="color" id="color" aria-label="自选颜色"></div></div>
 <div class="action"><button class="sec" id="undo">还原</button><button class="sec" id="svg">导出 SVG</button><button class="pri" id="png">导出 PNG ↓</button></div>
-<button id="copy" class="quiet">复制 Codex 指令</button>
+<textarea id="intent" rows="2" aria-label="自定义要求" placeholder="选填，告诉 AI 你想怎么排，比如只参考这款的字体，图二仅取色"></textarea>
+<button id="copy" class="quiet">复制 AI Agent 指令</button>
 <p id="hint"></p>
 </div></article></dialog>
+<dialog id="vlog" aria-labelledby="vlogHeading">
+<div class="meta"><strong id="vlogHeading">四宫格 · Vlog 封面</strong><button class="quiet" id="closeVlog">关闭</button></div>
+<div class="row"><label>照片 <select id="vlogSource"><option value="mix">一图一款的成图</option><option value="raw">上传的原图</option></select></label>
+<label>画幅 <select id="vlogRatio"><option>3:4</option><option>4:5</option><option>9:16</option><option>1:1</option></select></label></div>
+<div id="vlogPreview"></div>
+<div class="row"><input aria-label="封面标题" id="vlogTitle" maxlength="40" value="My Vlog" placeholder="留空可去掉标题"><input type="color" id="vlogColor" value="#ffffff" aria-label="标题颜色"></div>
+<p>按导入顺序从左到右排满四格，边缘可能裁切。源文件内含整张照片。</p>
+<div class="row"><button class="sec" id="vlogSvg">导出 SVG</button><button class="pri" id="vlogPng">导出 PNG ↓</button></div>
+</dialog>
 <dialog id="guide"><div class="meta"><strong>如何使用图册</strong><button class="quiet" id="done">关闭</button></div>
 <h3>01　选照片</h3><p>选择 1 至 4 张照片。默认每张独立排版，保留原比例和原尺寸，不加侧栏、色卡或副图。点缩略图换一张，每次只导出当前版面。手动改画幅可能裁掉照片边缘。</p>
-<p>导入 2 至 4 张时，「一图一款」会按导入顺序为每张照片随机搭配不同风格。默认按穿搭人像选款，整组可切换为静物或通用。点「换一组」重新分配。打开其中一张，用左右箭头查看同组其他照片。下方仍可手动选款，切换主图不会打乱这组照片的顺序。</p>
+<p>导入 2 至 4 张时，「一图一款」会按导入顺序为每张照片随机搭配不同风格。默认按穿搭人像选款，整组可切换为静物或通用。点「换一组」重新分配。打开其中一张，用左右箭头查看同组其他照片。导入四张后可点「拼成 Vlog 封面」，选择成图或原图。下方仍可手动选款，切换主图不会打乱这组照片的顺序。</p>
 <p>需要拼贴、相框或小照片时，进入「拼贴」或筛选「创意版式」。点缩略图把它调到首位，按版式所需张数取图。素材不足时显示整组样片，样片和你的照片分开使用。</p>
-<h3>02　调整位置</h3><p>耳机、文字和对焦框以脸部位置为参照。进入单图预览后，点脸部中心，再调脸宽和耳机倾斜角。照片缩放以标注位置为准。组照请把最重要的画面放第一张。</p>
+<h3>02　调整位置</h3><p>耳机、文字和对焦框以脸部位置为参照。进入单图预览后，点脸部中心，再调脸宽和耳机倾斜角。照片缩放以标注位置为准。拼贴预览可点缩略图调整顺序。</p>
 <p>在「作品案例」里试排红鞋日记、毛毛外套、橘子与花店时，默认勾选「作品元素」，沿用成品里的装饰和字形。根据新照片重新定位互动点、描好前景。取消勾选可切回普通模板，两种模式分别保留编辑内容。</p>
 <p>在筛选框选「可定位 / 描前景」，即可看到支持互动的款式。300 可依次点左、右两个物件。先点「定位脸部」，再点照片里的脸部中心。选「定位互动点」，点一下想和装饰呼应的手指、眼镜或衣角。清除点位可恢复默认位置，取消勾选可对比原版式。换主图后请重新标记。</p>
 <p>想让手指或头发挡在元素前面，可选「描前景」。沿局部边缘依次点至少 3 下，按「完成」自动闭合。022 想让帽子压住标题时，沿帽顶和脸的外沿一起圈住，脸部中心要在轮廓内。可重复描多个区域，未完成的点线不会导出。再次进入「描前景」可清除轮廓。</p>
-<h3>03　保存或交给 Codex</h3><p>PNG 用于发布，SVG 保留文字、线条和嵌入的原始照片，分享源文件前请留意原图信息。也可复制指令，带上自己的原图，让已安装的 $ins-layout 按同样版式排版。</p>
+<h3>03　保存或交给 AI Agent</h3><p>PNG 用于发布，SVG 保留文字、线条和嵌入的原始照片，分享源文件前请留意原图信息。也可复制指令，带上自己的原图，让已安装的 $ins-layout 按同样版式排版。</p>
 <h3>04　关于本地预览</h3><p>图册可离线使用。重新载入后还原演示照片，关闭前请保存需要的设计。作品展示的是已完成的设计，部分有手工修饰。灵感参考按来源分类，点击可跳到构图相近的模板。照片只用于浏览，不会混入试排。</p></dialog>
 <div id="toast" role="status" hidden></div>
 <script>
@@ -2060,6 +2076,9 @@ function chooseMix(inputs, {previous=[], seed}={}) {
       return {family,label,ids};
     }).filter(row=>row.ids.length);
   });
+  inputs.forEach(({prefer},i)=>{
+    if(prefer&&!rows[i].some(r=>r.family===prefer))throw Error('第 '+(i+1)+' 张题材不支持 '+prefer);
+  });
   const selected=[],lastUse=new Map(),priorIds=new Set(previous.map(p=>p.id));
   for(let start=0;start<rows.length;start+=4){
     const end=Math.min(start+4,rows.length);
@@ -2068,8 +2087,11 @@ function chooseMix(inputs, {previous=[], seed}={}) {
     // Reserve one music design on a suitable portrait. Don't deduce ears
     // from a filename or use them on still life, a turned back or a hood.
     const eligible=order.filter(i=>rows[i].some(r=>r.family==='headphones'));
-    const audio=order.length===4 && eligible.length
-      ? eligible.find(i=>previous[i]?.family!=='headphones' && (i!==start || selected[start-1]?.family!=='headphones'))??eligible[0]
+    // Give the agent's visual choices priority; randomize only among equal candidates.
+    order.sort((a,b)=>Number(!!inputs[b].prefer)-Number(!!inputs[a].prefer));
+    const available=eligible.filter(i=>!inputs[i].prefer);
+    const audio=order.length===4
+      ? eligible.find(i=>inputs[i].prefer==='headphones')??available.find(i=>previous[i]?.family!=='headphones' && (i!==start || selected[start-1]?.family!=='headphones'))??available[0]??-1
       : -1;
     if(audio!==-1)order.splice(0,order.length,audio,...order.filter(i=>i!==audio));
     for(const i of order){
@@ -2077,7 +2099,7 @@ function chooseMix(inputs, {previous=[], seed}={}) {
       const different=r=>r.family!==previous[i]?.family && (i!==start||r.family!==selected[start-1]?.family);
       const fresh=candidates.filter(different);
       const row=i===audio?candidates.find(r=>r.family==='headphones'):
-        (fresh.length?fresh:candidates).sort((a,b)=>(lastUse.get(a.family)??-1)-(lastUse.get(b.family)??-1))[0];
+        candidates.find(r=>r.family===inputs[i].prefer)??(fresh.length?fresh:candidates).sort((a,b)=>(lastUse.get(a.family)??-1)-(lastUse.get(b.family)??-1))[0];
       if(!row)throw Error('缺少可用的单图风格，请检查模板库');
       const pool=shuffle(row.ids);
       const id=pool.find(n=>!priorIds.has(n))??pool.find(n=>n!==previous[i]?.id)??pool[0];
@@ -2228,6 +2250,7 @@ function shuffleMix(){
  renderMix()
 }
 function renderMix(){
+ $('openVlog').hidden=mixCards.length!==4;
  $('mixGrid').replaceChildren();
  mixCards.forEach(({choice,photo,edition},i)=>{
   const t=templates[choice.id-1],s=settings(t,photo,edition);
@@ -2373,6 +2396,7 @@ function draw(){
 }
 let resultAt=-1;
 function openEdit(id,edition=ed.open&&id===index&&$('edition').checked,position,item=ed.open&&id===index?activeMix:null){
+ if(!ed.open||id!==index||activeMix!==item)$('intent').value='';
  activeMix=item;
  if(!item&&(!ed.open||index!==id||position!=null))resultAt=position??results.findIndex(r=>r.id===id);
  index=id;creativeMode=!isFullBleed(current());
@@ -2468,7 +2492,7 @@ function adjacent(d){
  openEdit(r.id,!!r.story?.edition,next)
 }
 $('prev').onclick=()=>adjacent(-1);$('next').onclick=()=>adjacent(1);
-ed.onkeydown=e=>{if(['INPUT','SELECT'].includes(e.target.tagName))return;if(e.key==='ArrowLeft')adjacent(-1);if(e.key==='ArrowRight')adjacent(1)};
+ed.onkeydown=e=>{if(['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return;if(e.key==='ArrowLeft')adjacent(-1);if(e.key==='ArrowRight')adjacent(1)};
 window.addEventListener('resize',()=>{if(ed.open)draw()});
 document.querySelectorAll('.upload').forEach(el=>el.onclick=()=>$('files').click());
 function readPhoto(file){
@@ -2506,8 +2530,9 @@ function download(blob,name){
 function source(){return new Blob([layout(current(),visible.map(p=>({...p,src:p.data})),options())],{type:'image/svg+xml;charset=utf-8'})}
 const exportName=()=>number(index)+(visible[0].ordinal?'-'+visible[0].ordinal:'-demo');
 $('svg').onclick=()=>download(source(),exportName()+'.svg');
-$('png').onclick=async()=>{
- const url=URL.createObjectURL(source()),name=exportName();
+$('png').onclick=()=>savePng(source(),exportName());
+async function savePng(blob,name){
+ const url=URL.createObjectURL(blob);
  try{
   const im=new Image();im.src=url;await im.decode();
   const cv=document.createElement('canvas');cv.width=im.naturalWidth;cv.height=im.naturalHeight;
@@ -2516,12 +2541,34 @@ $('png').onclick=async()=>{
   if(!data)throw Error('PNG');download(data,name+'.png')
  }catch{flash('当前浏览器无法导出 PNG，可先保存 SVG。')}finally{URL.revokeObjectURL(url)}
 };
+// Keep the four layouts editable. layout() gives each tile unique SVG IDs.
+function vlogMarkup(embed){
+ const [w,h]={'3:4':[1800,2400],'4:5':[1800,2250],'9:16':[1440,2560],'1:1':[1800,1800]}[$v('vlogRatio')];
+ const tiles=mixCards.map(({choice,photo,edition},i)=>{
+  const t=templates[choice.id-1],s=settings(t,photo,edition),src=embed?photo.data:photo.src;
+  const pos=' x="'+(i%2*w/2)+'" y="'+(Math.floor(i/2)*h/2)+'" width="'+w/2+'" height="'+h/2+'" preserveAspectRatio="xMidYMid slice"';
+  if($v('vlogSource')==='raw')return '<image'+pos+' href="'+esc(src)+'"/>';
+  const tile=layout(t,[{...photo,src,face:s.face||photo.face}],{...s,family:choice.family});
+  return tile.replace(/<svg [^>]*?viewBox=/,'<svg'+pos+' overflow="hidden" viewBox=');
+ }).join('');
+ const title=$v('vlogTitle').trim(),size=Math.min(.095,.86/Math.max(1,[...title].reduce((n,c)=>n+(c.codePointAt(0)>255?1:.69),0)))*w;
+ return '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'">'+tiles+
+  (title?'<text x="50%" y="50%" dominant-baseline="central" text-anchor="middle" font-family="Arial, PingFang SC, sans-serif" font-weight="bold" font-size="'+size+'" fill="'+$v('vlogColor')+'">'+esc(title)+'</text>':'')+'</svg>';
+}
+function drawVlog(){$('vlogPreview').innerHTML=vlogMarkup(false)}
+$('openVlog').onclick=()=>{drawVlog();$('vlog').showModal()};
+$('closeVlog').onclick=()=>$('vlog').close();
+$('vlog').onclose=()=>$('vlogPreview').replaceChildren();
+for(const k of ['vlogTitle','vlogColor','vlogSource','vlogRatio'])$(k).oninput=drawVlog;
+const vlogBlob=()=>new Blob([vlogMarkup(true)],{type:'image/svg+xml;charset=utf-8'});
+$('vlogSvg').onclick=()=>download(vlogBlob(),'vlog.svg');
+$('vlogPng').onclick=()=>savePng(vlogBlob(),'vlog');
 $('copy').onclick=async()=>{
  const s=options(),t=current(),real=canUse(t);
  const photo=visible[0],original=user.find(p=>p.src===photo.src);
  const target=activeMix?'本次只排一张（原组图第 '+photo.ordinal+' 张），单张满版并导出。':'单张满版，每张照片单独排版并导出。';
- const mode=s.creative?'我明确选择创意版式（creative=true），按顺序使用 '+t.count+' 张原图。':target+'照片铺满画布，字和装饰只叠在照片内。禁止侧栏、拼贴、边框、副图、色卡和版外说明。';
- const size=s.ratio==='original'?(s.creative?'成品沿用主图比例和尺寸。':'保留原比例和像素尺寸，不裁剪、不扩图。'):'我选定 '+s.ratio+' 画幅，允许为适配画幅裁切边缘。';
+ const mode=s.creative?'我明确选择创意版式（creative=true），按这款的构图使用 '+t.count+' 张原图。如另有说明，按我的要求调整照片用途和顺序。':target+'照片铺满画布，字和装饰只叠在照片内。禁止侧栏、拼贴、边框、副图、色卡和版外说明。';
+ const size=s.ratio==='original'?(s.creative?'成品沿用预览画幅。':'保留原比例和像素尺寸，不裁剪、不扩图。'):'我选定 '+s.ratio+' 画幅，允许为适配画幅裁切边缘。';
  const style=s.edition?'启用作品元素（edition=true）。':t.edition?'使用普通版式（edition=false）。':'';
  let str='用 $ins-layout，按 '+number(index)+'「'+$('name').textContent+'」排版。'+style+mode+size+'主标题 '+JSON.stringify(s.a)+'，副标题 '+JSON.stringify(s.b)+'，强调色 '+s.accent+'。保留原片和自然肤质，避开五官，交付 PNG 和可编辑 SVG。';
  if(original&&!$('frames').hidden&&photo.face.some((v,i)=>v!==original.face[i]))str+=' 主图参照框为 '+JSON.stringify(photo.face.map(v=>+v.toFixed(3)))+'。';
@@ -2532,7 +2579,13 @@ $('copy').onclick=async()=>{
   if(real&&s.foreground)str+=' 前景轮廓 foreground 为 '+JSON.stringify(s.foreground.map(poly=>poly.map(pt=>pt.map(v=>+v.toFixed(6)))))+'，按成品画布左上角起算的宽高比例定位。'
  }
  if(index<=9&&real&&s.tilt)str+=' 耳机倾斜 '+s.tilt+' 度。';
- try{await navigator.clipboard.writeText(str);flash('已复制，附上原图即可使用。')}catch{window.prompt('复制这段指令',str)}
+ const intent=$v('intent').trim();
+ if(intent)str='用 $ins-layout。我的要求如下，优先执行。\n'+intent+'\n图册风格参考 '+number(index)+'「'+$('name').textContent+'」，点缀色 '+s.accent+'。只沿用与上述要求相符的元素、文字和布局，不限定输入数量、素材用途或成品数量。'+(s.edition?'参考作品元素。':'')+' 可选文字 '+JSON.stringify([s.a,s.b])+'。';
+ try{await navigator.clipboard.writeText(str);flash('已复制，附上原图即可使用。')}catch{
+  const tmp=document.createElement('textarea');tmp.value=str;$('editor').append(tmp);tmp.select();
+  let copied=false;try{copied=document.execCommand('copy')}catch{}tmp.remove();
+  if(copied)flash('已复制，附上原图即可使用。');else window.prompt('复制这段指令',str);
+ }
 };
 visit('全部');
 

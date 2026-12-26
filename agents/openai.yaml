@@ -1,4 +1,4 @@
 interface:
   display_name: "INS 风照片排版"
-  short_description: "多图随机搭配耳机、手绘、贴纸等不同风格，一图一款，支持指定同款与拼贴"
-  default_prompt: "用 $ins-layout 给照片排版。优先按这次指定的风格、参考或拼贴要求做。没指定时按照片题材随机分配不同主元素，每张独立导出，保留原比例和自然质感。"
+  short_description: "看图匹配穿搭封面，支持人物压字、四宫格、单品贴纸和多图自由设计"
+  default_prompt: "用 $ins-layout 给照片排版，按我这次的要求决定每张图怎么用，没写要求时逐张看图选款并分别导出。"

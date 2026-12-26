@@ -3,14 +3,19 @@
 // No network, image encoders or dependencies. Original files are embedded byte for byte.
 const fs = require('node:fs'), path = require('node:path');
 const { layout, number, templates, ratios, isFullBleed, interactionBriefs, interactionPrompt, chooseMix, mixFace } = require('./engine.cjs');
+const compose=require('./compose.cjs');
+const modes=new Map([['grid','四宫格'],['compose','自由图层'],['free','自然语言设计']]);
 const help = `node layout.cjs list [--id 1,INS-008] [--json]
 node layout.cjs render --out DIR a.jpg b.jpg c.jpg d.jpg
 node layout.cjs mix --kind portrait,still,portrait,general a.jpg b.jpg c.jpg d.jpg > plan.json
+可选 --prefer headphones,note,auto,sticker 按照片指定风格偏好，详见 references/multi.md。
 没有指定编号时逐张随机，默认人像 portrait。静物用 still，人物耳侧不适合放线或题材不明时用 general。
 可加 --seed 复现分配或 --previous 上次输出目录或计划文件 换款。mix 只将可编辑计划写到标准输出，render 直接排版。
 node layout.cjs render --id 22 --out DIR [--demo | photo1.jpg photo2.png photo3.webp]
 node layout.cjs render --edition --id 22 --touch 0.32,0.25 --out DIR photo.jpg
 作品元素 --edition 支持 001、022、026、296–300，内置透明贴纸。遮挡轮廓请按原图在计划中传 foreground。
+node layout.cjs render --creative --id grid --title "My Vlog" --ratio 3:4 --out DIR a.png b.png c.png d.png
+自由图层 compose 和自然语言 free 见 references/multi.md。free 使用 prepare --config，支持任意图序和用途。
 node layout.cjs prepare --id 1 --out DIR photo.jpg
 node layout.cjs render --config plan.json --out DIR [--only 2 --replace]
 图册之外的单张排版可在 JSON 计划里用 id 为 custom，传 layers 文字、透明 PNG 和线条，详见 references/interaction.md。
@@ -29,7 +34,7 @@ const check = (pass,msg) => { if(!pass) throw Error(msg); };
 function args(argv) {
   const opts={files:[]};
   const flags = new Set(['demo','replace','json','help','interaction','creative','edition']);
-  const keys = new Set(['id','out','ratio','title','sub','accent','face','config','only','tilt','touch','touch2','phone-reference','seed','previous','kind']);
+  const keys = new Set(['id','out','ratio','title','sub','accent','face','config','only','tilt','touch','touch2','phone-reference','seed','previous','kind','prefer']);
   for(let i=0;i<argv.length;i++) {
     const v=argv[i];
     if(v==='--'){opts.files.push(...argv.slice(i+1));break;}
@@ -46,6 +51,7 @@ function args(argv) {
   return opts;
 }
 function template(value) {
+  if(modes.has(value)) return {id:value,name:modes.get(value),count:value==='grid'?4:undefined,a:'',b:'',accent:'#FFFFFF'};
   if(value==='custom')return {id:'custom',name:'自定义满版',count:1,category:'自由排版',fullBleed:true,maskable:true,a:'',b:'',accent:'#FFFDF3',fit:'用 JSON 的 layers 排入自己的文字和透明素材'};
   const tag=String(value).trim().replace(/^INS-/i,'');
   const t=/^\d+$/.test(tag)&&templates.find(v=>v.id===Number(tag));
@@ -210,7 +216,9 @@ function randomPages(o) {
   check(files.length,'请提供需要逐张排版的照片');
   const kinds=(o.kind??'portrait').split(',').map(v=>v.trim());
   check(kinds.length===1||kinds.length===files.length,'--kind 请填一个题材或按照片顺序逐一指定');
-  const inputs=files.map((_,i)=>({kind:kinds.length===1?kinds[0]:kinds[i]}));
+  const pref=o.prefer?.split(',').map(v=>v.trim()==='auto'?'':v.trim());
+  check(!pref||pref.length===files.length,'--prefer 需要逐张指定偏好，自动选用 auto');
+  const inputs=files.map((_,i)=>({prefer:pref?.[i],kind:kinds.length===1?kinds[0]:kinds[i]}));
   let previous=[];
   if(o.previous){
     const dir=fs.statSync(o.previous).isDirectory();
@@ -271,7 +279,8 @@ function plan(o,dir) {
   const info=new Map();
   return pages.map(p=>{
     const t=template(p.id), idx=p.idx;
-    const ratio=o.ratio??p.ratio??'original', accent=o.accent??p.accent??t.accent;
+    const special=modes.has(t.id);
+    const ratio=o.ratio??p.ratio??(t.id==='grid'?'3:4':'original'), accent=o.accent??p.accent??t.accent;
     const titles=(o.edition??p.edition)?t.edition?.titles:null;
     const title=o.title??p.title??titles?.[0]??t.a, sub=o.sub??p.sub??titles?.[1]??t.b;
     check(typeof ratio==='string'&&(ratio==='original'||Object.hasOwn(ratios,ratio)),'比例限原比例、3:4、4:5 或 9:16');
@@ -280,7 +289,7 @@ function plan(o,dir) {
     const label='第 '+idx+' 页 '+number(t.id);
     const creative=!isFullBleed(t);
     check(!creative || o.creative===true || p.creative===true,label+' 包含拼贴、相框或副图。请明确选择 --creative 或 creative:true，否则使用满版编号 022');
-    check(Array.isArray(p.photos)&&p.photos.length===t.count,label+' 需要 '+t.count+' 张照片，实际 '+(p.photos?.length||0)+' 张');
+    check(Array.isArray(p.photos)&&(t.count===undefined?p.photos.length>0:p.photos.length===t.count),label+' 需要 '+(t.count??'至少一')+' 张照片，实际 '+(p.photos?.length||0)+' 张');
     const photos=p.photos.slice(0,t.count).map((item,i)=>{
       const entry=typeof item==='string'?{path:item}:item;
       check(typeof entry?.path==='string'&&entry.path.trim(),label+' 第 '+(i+1)+' 张照片缺少路径');
@@ -292,19 +301,30 @@ function plan(o,dir) {
       const face=(i===0?(o.face??p.face):null)??entry.face??mixFace(p.kind,info.get(file));
       const tilt=Number((i===0?(o.tilt??p.tilt):null)??entry.tilt??0);
       check(Number.isFinite(tilt)&&Math.abs(tilt)<=45,'耳机倾斜角度须在 -45 到 45 之间');
-      return {path:file,tilt,...info.get(file),face:face==null?undefined:faceBox(face)};
+      const use={};
+      if(special){
+        check(entry.reference==null||typeof entry.reference==='boolean','reference 需要布尔值');
+        check(entry.role==null||typeof entry.role==='string','role 请用自然语言说明用途');
+        use.role=entry.role??'';use.reference=entry.reference===true;
+      }
+      return {...use,path:file,tilt,...info.get(file),face:face==null?undefined:faceBox(face)};
     });
     let phoneReference;
     if(p.phoneReference||o['phone-reference']){
       phoneReference=o['phone-reference']?path.resolve(o['phone-reference']):path.resolve(base,p.phoneReference);
       dimensions(fs.readFileSync(phoneReference),phoneReference);
     }
+    if(special){
+      check(!o.edition&&!p.edition&&!o.interaction&&!p.interaction,'自由模式请在图层或描述中指定互动');
+      return {page:idx,phoneReference,creative,id:t.id,code:number(t.id),name:t.name,ratio,accent:t.id==='free'?o.accent??p.accent:accent,title,sub,photos,...compose.spec(p,photos)};
+    }
     const mix=p.family?{family:p.family,label:p.label,kind:p.kind}:{};
     return {page:idx,phoneReference,creative,id:t.id,code:number(t.id),name:t.name,...mix,ratio,accent,title,sub,photos,...scene(p,o,base)};
   });
 }
 function prepare(p) {
-  const {w,h}=p.photos[0];
+  check(!['compose','grid'].includes(p.id),'四格和图层请使用 render');
+  const {w,h}=p.photos[(p.frame??1)-1];
   const gcd=(a,b)=>b?gcd(b,a%b):a;
   const d=gcd(w,h),x=w/d,y=h/d;
   const minScale=Math.ceil(Math.sqrt(921600/(x*y)));
@@ -312,8 +332,8 @@ function prepare(p) {
   const k=Math.max(minScale,Math.min(maxScale,d));
   if(p.ratio==='original')check(k<=maxScale && x<=16*y && y<=16*x,'原比例无法匹配 Seedream 的像素或宽高限制，保留原图排版，先说明限制再确认是否调整');
   const size=p.ratio==='original'?(x*k)+'x'+(y*k):{'3:4':'1728x2304','4:5':'1792x2240','9:16':'1440x2560'}[p.ratio];
-  const prompt=[
-    p.creative?'按用户明确选定的创意版式使用 '+p.photos.length+' 张照片，第一张为主图。':
+  const prompt=p.id==='free'?compose.brief(p):[
+    p.creative?'按用户明确选定的创意版式使用 '+p.photos.length+' 张照片，按本次构图安排各图用途。':
       '仅把图一做成一张满版照片，'+(p.ratio==='original'?'原画幅 '+w+'×'+h+'、原构图，不裁剪不扩图。':'按指定 '+p.ratio+' 等比裁切。')+
       '从边到边保持一张照片，所有排版只在照片内。禁止边框、侧栏、版外说明、色卡、拼贴、小窗副图、重现人物。后续参考只用于保持细节一致。',
     '保留照片中原有人物的面部特征、姿态、穿着、环境和光影。真实摄影，保留脸部、身体和手背自然纹理及指节褶皱，不磨皮、不美颜。手机入镜时严格匹配确认的手机原图和壳、机身颜色、轮廓、镜头数量与排列。仅调整版面及装饰，避开五官，不添加食物拼贴、无关人物、水印或署名。',
@@ -327,6 +347,7 @@ function prepare(p) {
     note:'尚未提交。按 image_order 顺序将原图转为 Data URI 或可访问 URL 数组，填入 request.image 后，使用 seedream_generate 并通过 seedream_get_job 查询结果。'};
 }
 function render(p) {
+  if(modes.has(p.id))return compose.render(p);
   check(!p.interaction||Object.hasOwn(interactionBriefs,p.id)||template(p.id).touchable||template(p.id).maskable,'该款不支持互动。可用 list --json 查看各款的 touchable、maskable 字段。' );
   const tpl=template(p.id);
   check(!p.touch||tpl.touchable,'该版式不支持落点');
@@ -350,10 +371,10 @@ function main([cmd,...rest]) {
   check(['list','mix','render','prepare'].includes(cmd),'支持 list、mix、render 和 prepare');
   const o=args(rest);
   if(o.id!==undefined||o.config||cmd==='list'){
-    check(o.seed===undefined&&o.previous===undefined&&o.kind===undefined,'随机参数仅用于没有编号或计划的 mix、render 或 prepare');
+    check(o.seed===undefined&&o.previous===undefined&&o.kind===undefined&&o.prefer===undefined,'随机参数仅用于没有编号或计划的 mix、render 或 prepare');
   }
   if(cmd==='mix'){
-    check(Object.keys(o).every(k=>['files','demo','seed','kind','previous','json'].includes(k)),'mix 只接收照片与随机参数，指定编号或计划请用 render');
+    check(Object.keys(o).every(k=>['files','demo','seed','kind','prefer','previous','json'].includes(k)),'mix 只接收照片与随机参数，指定编号或计划请用 render');
     const planned=plan(o,process.cwd());
     const pages=planned.map(({id,family,label,kind,name,photos})=>({id,family,label,kind,name,photos:photos.map(({path,face,tilt})=>({path,face,tilt}))}));
     return console.log(json({ratio:'original',pages}));

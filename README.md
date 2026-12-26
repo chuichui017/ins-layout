@@ -15,9 +15,27 @@
 
 [查 300 款编号](references/catalog.md)　·　[看 15 张成品](examples/)　·　[查看 Skill 用法](SKILL.md)
 
-169 款单张满版，131 款创意版式。照片默认保留原比例和尺寸，文字、线条都在画面内。只在你选用对应款式时添加拼贴、相框或副图。
+169 款单张满版，131 款创意版式。照片默认保留原比例和尺寸，文字、线条都在画面内。也可以直接说想怎么组合。
 
-## 一图一款
+## 用法一　选好 Skill，直接发照片
+
+一张照片直接出一版。一次发四张，AI Agent 会逐张看主体、留白、衣服颜色和动作，分别搭配人物压字、星星涂鸦耳机、播放器、手写批注或贴纸等元素。想继续用这四张成图，可以说「把刚才四张拼成一张四宫格，中间写周末 Vlog」。
+
+## 用法二　多张照片，加上你自己的话
+
+上传后直接说想做什么。照片不必分主次，也不用记模板编号或按固定顺序上传。例如下面这几句可以得到完全不同的结果。
+
+- 「第一张只借色调，剩下三张分别排，统一字体。」
+- 「把这几张做成上下两联，像一张旅行明信片，不加字。」
+- 「第三张做底，把另两张里的包和鞋做成白边贴纸，左上写一日穿搭。」
+
+Agent 负责读图和理解指令。现有素材可以按轮廓裁出单品，涉及补全、重绘等效果需要接入可用的生图服务。[查看多图与自由图层示例](references/multi.md)
+
+## 用图册选同款
+
+打开任意款式，点「复制 AI Agent 指令」，附上自己的照片发给已安装 Skill 的 Agent。想改构图，可先在按钮上方写自己的要求。四张照片还可以点「拼成 Vlog 封面」，选择原图或本次排版成图，改画幅、标题和颜色，保存 PNG 或 SVG。
+
+### 离线一图一款
 
 直接导入 2–4 张照片，图册会从 8 类、64 款单图版式里为每张挑一种风格，保留原顺序。四张穿搭人像分到四种不同的主元素，其中有一张耳机或随身听，最多一张大字。其余从消息来信、手绘轨迹、轻贴纸、手写批注、印章纸签和像素取景器里抽取。点「换一组」可以重新抽，点任一张可以定位脸部、改字、单独导出。
 
@@ -97,6 +115,7 @@ node scripts/proof.cjs demo
 ```sh
 node scripts/layout.cjs render --id 22,42 --interaction --out single hat.jpg coffee.jpg
 node scripts/layout.cjs render --id 300 --edition --touch 0.40,0.52 --touch2 0.53,0.53 --out fruit oranges.jpg
+node scripts/layout.cjs render --id grid --creative --title "周末 Vlog" --out vlog a.png b.png c.png d.png
 node scripts/layout.cjs render --id 111 --creative --out grid selfie.jpg accessory.jpg bag.jpg look.jpg
 ```
 

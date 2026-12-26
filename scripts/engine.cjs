@@ -1870,6 +1870,9 @@ function chooseMix(inputs, {previous=[], seed}={}) {
       return {family,label,ids};
     }).filter(row=>row.ids.length);
   });
+  inputs.forEach(({prefer},i)=>{
+    if(prefer&&!rows[i].some(r=>r.family===prefer))throw Error('第 '+(i+1)+' 张题材不支持 '+prefer);
+  });
   const selected=[],lastUse=new Map(),priorIds=new Set(previous.map(p=>p.id));
   for(let start=0;start<rows.length;start+=4){
     const end=Math.min(start+4,rows.length);
@@ -1878,8 +1881,11 @@ function chooseMix(inputs, {previous=[], seed}={}) {
     // Reserve one music design on a suitable portrait. Don't deduce ears
     // from a filename or use them on still life, a turned back or a hood.
     const eligible=order.filter(i=>rows[i].some(r=>r.family==='headphones'));
-    const audio=order.length===4 && eligible.length
-      ? eligible.find(i=>previous[i]?.family!=='headphones' && (i!==start || selected[start-1]?.family!=='headphones'))??eligible[0]
+    // Give the agent's visual choices priority; randomize only among equal candidates.
+    order.sort((a,b)=>Number(!!inputs[b].prefer)-Number(!!inputs[a].prefer));
+    const available=eligible.filter(i=>!inputs[i].prefer);
+    const audio=order.length===4
+      ? eligible.find(i=>inputs[i].prefer==='headphones')??available.find(i=>previous[i]?.family!=='headphones' && (i!==start || selected[start-1]?.family!=='headphones'))??available[0]??-1
       : -1;
     if(audio!==-1)order.splice(0,order.length,audio,...order.filter(i=>i!==audio));
     for(const i of order){
@@ -1887,7 +1893,7 @@ function chooseMix(inputs, {previous=[], seed}={}) {
       const different=r=>r.family!==previous[i]?.family && (i!==start||r.family!==selected[start-1]?.family);
       const fresh=candidates.filter(different);
       const row=i===audio?candidates.find(r=>r.family==='headphones'):
-        (fresh.length?fresh:candidates).sort((a,b)=>(lastUse.get(a.family)??-1)-(lastUse.get(b.family)??-1))[0];
+        candidates.find(r=>r.family===inputs[i].prefer)??(fresh.length?fresh:candidates).sort((a,b)=>(lastUse.get(a.family)??-1)-(lastUse.get(b.family)??-1))[0];
       if(!row)throw Error('缺少可用的单图风格，请检查模板库');
       const pool=shuffle(row.ids);
       const id=pool.find(n=>!priorIds.has(n))??pool.find(n=>n!==previous[i]?.id)??pool[0];
